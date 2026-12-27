@@ -328,20 +328,35 @@
         if (!booking) return;
         const priorStatus = booking.status;
         select.disabled = true;
-        const { data, error } = await client.functions.invoke('booking-status-notification', {
-          body: { bookingId: booking.id, status: select.value }
-        });
+        const nextStatus = select.value;
+        const { data: updatedBooking, error } = await client.from('bookings')
+          .update({ status: nextStatus })
+          .eq('id', booking.id)
+          .select('id')
+          .maybeSingle();
         if (error) {
           select.value = priorStatus;
-          showNotice(dashboardNotice, 'Could not update status or email customer: ' + error.message, true);
+          showNotice(dashboardNotice, 'Could not update booking status: ' + error.message, true);
           select.disabled = false;
           return;
         }
+        if (!updatedBooking) {
+          select.value = priorStatus;
+          showNotice(dashboardNotice, 'Booking status was not changed. Refresh and sign in again.', true);
+          select.disabled = false;
+          return;
+        }
+
+        const { data, error: notificationError } = await client.functions.invoke('booking-status-notification', {
+          body: { bookingId: booking.id, status: nextStatus }
+        });
         await loadBookings();
-        if (data?.unchanged) return;
-        showNotice(dashboardNotice, data?.emailSent
+        showNotice(dashboardNotice, !notificationError && data?.emailSent
           ? 'Booking status updated and customer notified.'
-          : data?.error || 'Booking status updated, but customer notification was not sent.', !data?.emailSent);
+          : notificationError
+            ? 'Booking status updated, but customer email is unavailable until the Supabase notification function is deployed.'
+            : data?.error || 'Booking status updated, but customer notification was not sent.',
+        Boolean(notificationError) || !data?.emailSent);
       });
     })();
   </script>

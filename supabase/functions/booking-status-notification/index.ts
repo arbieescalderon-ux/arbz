@@ -64,14 +64,9 @@ Deno.serve(async (request) => {
   if (!booking) return json({ error: "Booking not found." }, 404);
 
   const nextStatus = payload.status as "pending" | "confirmed" | "cancelled";
-  if (booking.status === nextStatus) {
-    return json({ statusUpdated: true, emailSent: false, unchanged: true });
+  if (booking.status !== nextStatus) {
+    return json({ error: "Booking status changed before the notification could be sent." }, 409);
   }
-
-  const { error: updateError } = await admin.from("bookings")
-    .update({ status: nextStatus })
-    .eq("id", booking.id);
-  if (updateError) return json({ error: "Could not update booking status." }, 500);
   if (!booking.customer_email) {
     return json({
       statusUpdated: true,
