@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mustache Barbershop | Cuts, fades, beards and hot towel shaves</title>
+<meta name="description" content="Mustache Barbershop: classic cuts, skin fades, beard work and straight razor shaves. Walk-ins welcome. Book your chair online.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f1a2c;
+    --panel: #17243b;
+    --raise: #1e2e4a;
+    --line: #2c3f61;
+    --cream: #f2ecde;
+    --muted: #aeb6c7;
+    --dim: #8590a6;
+    --red: #c0392b;
+    --red-hover: #d4493a;
+    --blue: #8fb3ff;
+    --display: "Archivo", "Arial Black", "Helvetica Neue", system-ui, sans-serif;
+    --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --wrap: 1160px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0; background: var(--ink); color: var(--cream);
+    font-family: var(--body); font-size: 1.0625rem; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p, dl, dd, ul, ol, figure, blockquote { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 3px; }
+
+  .wrap { width: min(var(--wrap), 100% - 3rem); margin-inline: auto; }
+  .section { padding-block: clamp(4.5rem, 10vw, 8rem); }
+  .panel-bg { background: var(--panel); }
+  .h2 {
+    font-family: var(--display); font-weight: 800; font-stretch: 118%;
+    font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.02; letter-spacing: -0.02em;
+    max-width: 16ch;
+  }
+  .lede { color: var(--muted); max-width: 50ch; margin-top: 1.1rem; }
+
+  .skip { position: absolute; left: 1rem; top: -4rem; background: var(--cream); color: var(--ink); padding: .6rem 1rem; z-index: 100; }
+  .skip:focus { top: 1rem; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: .9rem 1.6rem; border-radius: 4px; border: 2px solid var(--red);
+    background: var(--red); color: #fff; font-weight: 700; text-decoration: none;
+    cursor: pointer; transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: var(--red-hover); border-color: var(--red-hover); }
+  .btn.ghost { background: transparent; border-color: var(--line); color: var(--cream); }
+  .btn.ghost:hover { border-color: var(--cream); }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+  /* Header */
+  .site-header {
+    position: sticky; top: 0; z-index: 50; background: rgba(15, 26, 44, .9);
+    backdrop-filter: blur(12px); border-bottom: 1px solid var(--line);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 4.25rem; }
+  .brand { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; font-family: var(--display); font-weight: 800; font-stretch: 118%; font-size: 1.25rem; letter-spacing: -0.01em; }
+  .brand svg { width: 2.4rem; height: auto; color: var(--cream); }
+  .brand small { font-weight: 500; font-stretch: 100%; color: var(--muted); font-size: .85rem; margin-left: .15rem; }
+  .nav-links { display: flex; align-items: center; gap: 2rem; }
+  .nav-links a:not(.btn) { text-decoration: none; color: var(--muted); font-size: .98rem; }
+  .nav-links a:not(.btn):hover { color: var(--cream); }
+  .nav-links .btn { padding: .55rem 1.1rem; font-size: .95rem; }
+  .menu-btn { display: none; background: none; border: 1px solid var(--line); border-radius: 6px; padding: .5rem .85rem; cursor: pointer; }
+
+  /* Hero */
+  .hero { overflow: hidden; padding-block: clamp(3.5rem, 8vw, 6.5rem); }
+  .hero-grid { display: grid; grid-template-columns: 1fr auto; gap: clamp(2rem, 8vw, 7rem); align-items: center; }
+  .hero h1 {
+    font-family: var(--display); font-weight: 900; font-stretch: 125%;
+    font-size: clamp(2.9rem, 8.6vw, 7.2rem); line-height: .95; letter-spacing: -0.035em;
+    max-width: 9ch;
+  }
+  .hero-sub { color: var(--muted); font-size: 1.2rem; max-width: 44ch; margin-top: 1.75rem; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: 2.25rem; }
+  .status { display: inline-flex; align-items: center; gap: .6rem; margin-top: 2.25rem; color: var(--muted); font-size: .98rem; }
+  .status-dot { width: .65rem; height: .65rem; border-radius: 50%; background: var(--dim); flex: none; }
+  .status.open .status-dot { background: #5ccf8a; box-shadow: 0 0 0 4px rgba(92, 207, 138, .2); }
+  .status.closed .status-dot { background: #ff8a78; }
+  .status strong { color: var(--cream); font-weight: 600; }
+
+  .pole {
+    position: relative; width: 7.5rem; height: 26rem; border-radius: 3.75rem;
+    border: 2px solid var(--line); overflow: hidden;
+    background: repeating-linear-gradient(-45deg,
+      #c0392b 0 24px, #f2ecde 24px 48px, #3d6fd1 48px 72px, #f2ecde 72px 96px);
+    background-size: 100% 100%;
+    animation: spin 5s linear infinite;
+  }
+  .pole::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(90deg, rgba(8,14,26,.55), rgba(255,255,255,.18) 28%, rgba(255,255,255,0) 45%, rgba(8,14,26,.2) 75%, rgba(8,14,26,.6));
+  }
+  @keyframes spin { to { background-position: 0 135.76px; } }
+
+  /* Prices */
+  .menu { margin-top: 3rem; display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(2rem, 7vw, 6rem); }
+  .menu li { padding-block: 1.4rem; border-bottom: 1px solid var(--line); }
+  .menu li:nth-child(-n+2) { border-top: 1px solid var(--line); }
+  .m-top { display: flex; align-items: baseline; gap: .75rem; }
+  .m-top h3 { font-family: var(--display); font-weight: 700; font-stretch: 112%; font-size: 1.3rem; letter-spacing: -0.01em; }
+  .leader { flex: 1; border-bottom: 2px dotted var(--line); transform: translateY(-.3rem); min-width: 1rem; }
+  .price { font-family: var(--display); font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+  .menu p { color: var(--muted); margin-top: .35rem; font-size: 1rem; }
+  .menu .mins { color: var(--dim); }
+  .note { margin-top: 2rem; color: var(--muted); }
+  .note strong { color: var(--cream); }
+
+  /* Barbers */
+  .barbers { margin-top: 3rem; border-top: 1px solid var(--line); }
+  .barber { display: grid; grid-template-columns: 1.1fr 1.6fr auto; gap: 2rem; align-items: center; padding-block: 2rem; border-bottom: 1px solid var(--line); }
+  .barber h3 { font-family: var(--display); font-weight: 800; font-stretch: 120%; font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: -0.02em; line-height: 1.05; }
+  .barber .role { color: var(--blue); margin-top: .3rem; font-weight: 600; }
+  .barber p { color: var(--muted); max-width: 46ch; }
+  .barber .btn { padding: .65rem 1.2rem; font-size: .95rem; }
+
+  /* Reviews */
+  .reviews { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(1.5rem, 4vw, 3rem); margin-top: 3rem; }
+  blockquote p { font-family: var(--display); font-weight: 600; font-stretch: 105%; font-size: 1.3rem; line-height: 1.3; letter-spacing: -0.01em; }
+  blockquote footer { margin-top: 1rem; color: var(--muted); font-size: .98rem; }
+  blockquote { border-left: 3px solid var(--red); padding-left: 1.25rem; }
+
+  /* Booking */
+  .book-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: clamp(2rem, 5vw, 4.5rem); margin-top: 3rem; align-items: start; }
+  fieldset { border: 0; margin: 0 0 2.5rem; padding: 0; min-width: 0; }
+  legend { font-family: var(--display); font-weight: 700; font-stretch: 112%; font-size: 1.25rem; padding: 0; margin-bottom: 1rem; display: flex; align-items: center; gap: .75rem; }
+  legend .n {
+    width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--red); color: #fff;
+    display: inline-grid; place-items: center; font-size: .95rem; font-stretch: 100%;
+  }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .opt-list { display: grid; gap: .6rem; }
+  .opt { display: block; position: relative; }
+  .opt label {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: .9rem 1.1rem; border: 1px solid var(--line); border-radius: 6px; background: var(--ink);
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .opt label:hover { border-color: var(--dim); }
+  .opt input:checked + label { border-color: var(--cream); background: var(--raise); }
+  .opt input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .opt .o-name { font-weight: 600; }
+  .opt .o-meta { color: var(--muted); font-size: .95rem; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: .6rem; }
+  .chips .opt label { padding: .6rem 1rem; }
+  .opt input:disabled + label { opacity: .4; cursor: not-allowed; text-decoration: line-through; background: transparent; }
+  .opt input:disabled + label:hover { border-color: var(--line); }
+  .date-chip label { flex-direction: column; gap: 0; min-width: 4.6rem; padding: .6rem .5rem; text-align: center; line-height: 1.25; }
+  .date-chip .dow { color: var(--muted); font-size: .85rem; }
+  .date-chip .dom { font-family: var(--display); font-weight: 800; font-size: 1.3rem; }
+  .date-chip input:disabled + label { text-decoration: none; }
+  .date-chip input:disabled + label .dow::after { content: " (closed)"; }
+  .hint { color: var(--muted); font-size: .98rem; }
+
+  .field { display: grid; gap: .4rem; margin-bottom: 1.1rem; }
+  .field label { font-weight: 600; font-size: .98rem; }
+  .field input { width: 100%; padding: .8rem 1rem; background: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+  .field input:hover { border-color: var(--dim); }
+  .field input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(143, 179, 255, .25); }
+  .field.invalid input { border-color: #ff8a78; }
+  .err { color: #ff9d8e; font-size: .93rem; }
+  .form-errors { margin-top: 1rem; padding: .9rem 1.1rem; border: 1px solid #ff8a78; border-radius: 6px; color: #ffb3a7; }
+  .form-errors[hidden] { display: none; }
+
+  .summary { position: sticky; top: 5.5rem; padding: 1.6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  .panel-bg .summary { background: var(--ink); }
+  .summary h3 { font-family: var(--display); font-weight: 800; font-stretch: 115%; font-size: 1.3rem; }
+  .summary dl { margin-top: 1.1rem; display: grid; gap: .8rem; }
+  .summary dt { color: var(--dim); font-size: .9rem; }
+  .summary dd { font-weight: 600; }
+  .summary dd.empty { color: var(--dim); font-weight: 400; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+  .total strong { font-family: var(--display); font-size: 1.8rem; font-weight: 800; }
+  .summary .btn { width: 100%; margin-top: 1.25rem; }
+  .summary .fine { color: var(--dim); font-size: .88rem; margin-top: .8rem; }
+
+  .confirm { max-width: 38rem; padding: 2rem; border: 2px solid var(--cream); border-radius: 8px; margin-top: 3rem; background: var(--ink); }
+  .confirm[hidden], .book-grid[hidden] { display: none; }
+  .confirm h3 { font-family: var(--display); font-weight: 800; font-stretch: 118%; font-size: 1.9rem; letter-spacing: -0.015em; }
+  .confirm .ref { display: inline-block; margin-top: .75rem; padding: .3rem .7rem; border: 1px dashed var(--dim); border-radius: 4px; font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+  .confirm dl { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1.5rem; margin-top: 1.5rem; }
+  .confirm dt { color: var(--dim); }
+  .confirm .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+
+  /* Visit */
+  .visit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 7vw, 6rem); }
+  .info { margin-top: 2.25rem; display: grid; gap: 1.4rem; }
+  .info dt { color: var(--dim); font-size: .92rem; }
+  .info a { text-underline-offset: 4px; text-decoration-color: var(--line); }
+  .info a:hover { text-decoration-color: var(--cream); }
+  .hours { width: 100%; border-collapse: collapse; margin-top: .25rem; }
+  .hours th, .hours td { text-align: left; padding: .85rem 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+  .hours td { text-align: right; font-variant-numeric: tabular-nums; }
+  .hours tr.today th, .hours tr.today td { font-weight: 700; color: var(--cream); }
+  .hours tr:not(.today) { color: var(--muted); }
+  .hours .shut td { color: var(--dim); }
+
+  .site-footer { padding-block: 2.25rem; border-top: 1px solid var(--line); color: var(--dim); font-size: .95rem; }
+  .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+  .footer-row a { text-decoration: none; }
+  .footer-row a:hover { color: var(--cream); }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .book-grid, .visit-grid { grid-template-columns: 1fr; }
+    .summary { position: static; }
+    .reviews { grid-template-columns: 1fr; }
+    .barber { grid-template-columns: 1fr; gap: .9rem; }
+    .barber .btn { justify-self: start; }
+  }
+  @media (max-width: 760px) {
+    .menu-btn { display: inline-block; }
+    .nav-links {
+      position: absolute; top: 4.25rem; left: 0; right: 0; display: none;
+      flex-direction: column; align-items: stretch; gap: 0;
+      background: var(--ink); border-bottom: 1px solid var(--line); padding: .5rem 1.5rem 1.25rem;
+    }
+    .nav-links.open { display: flex; }
+    .nav-links a:not(.btn) { padding: .85rem 0; border-bottom: 1px solid var(--line); }
+    .nav-links .btn { margin-top: 1rem; }
+    .hero-grid { grid-template-columns: 1fr; }
+    .pole { width: 100%; height: 3.5rem; border-radius: 1.75rem; order: -1; animation: none; }
+    .menu { grid-template-columns: 1fr; }
+    .menu li:nth-child(2) { border-top: 0; }
+    .brand small { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .pole { animation: none; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="stache" viewBox="0 0 64 24">
+      <g fill="currentColor">
+        <path id="half" d="M32 9C28 5 22 3 17 5C12 7 9 11 4 10C3 10 2 9.5 1 9C1 15 6 20 12 20C17 20 20 16 25 15C28 14.5 30 14 32 14Z"/>
+        <path d="M32 9C28 5 22 3 17 5C12 7 9 11 4 10C3 10 2 9.5 1 9C1 15 6 20 12 20C17 20 20 16 25 15C28 14.5 30 14 32 14Z" transform="translate(64 0) scale(-1 1)"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Mustache Barbershop, home">
+      <svg viewBox="0 0 64 24" aria-hidden="true"><use href="#stache"/></svg>
+      Mustache<small>Barbershop</small>
+    </a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks">Menu</button>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#prices">Prices</a>
+      <a href="#barbers">Barbers</a>
+      <a href="#visit">Visit</a>
+      <a class="btn" href="#book">Book a chair</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>Look like you meant to.</h1>
+        <p class="hero-sub">Cuts, skin fades, beard work and hot towel shaves from three barbers who take their time. Walk-ins are welcome, and booked clients go first.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#book">Book a chair</a>
+          <a class="btn ghost" href="#prices">See prices</a>
+        </div>
+        <p class="status" id="openStatus" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="openText">Checking opening hours</span></p>
+      </div>
+      <div class="pole" role="img" aria-label="A spinning barber pole"></div>
+    </div>
+  </section>
+
+  <section class="section panel-bg" id="prices" aria-labelledby="pricesTitle">
+    <div class="wrap">
+      <h2 class="h2" id="pricesTitle">Prices, no surprises</h2>
+      <p class="lede">Every service includes a hot towel and a quick style. The price you see is the price you pay.</p>
+      <ul class="menu" id="menu"></ul>
+      <p class="note"><strong>Tipping</strong> is never expected. We take cash and all major cards.</p>
+    </div>
+  </section>
+
+  <section class="section" id="barbers" aria-labelledby="barbersTitle">
+    <div class="wrap">
+      <h2 class="h2" id="barbersTitle">Pick your barber</h2>
+      <p class="lede">All three can do all of it. Each has something they are known for, so choose by what you need most.</p>
+      <ul class="barbers" id="barberList"></ul>
+    </div>
+  </section>
+
+  <section class="section panel-bg" aria-labelledby="reviewsTitle">
+    <div class="wrap">
+      <h2 class="h2" id="reviewsTitle">What regulars say</h2>
+      <div class="reviews">
+        <blockquote>
+          <p>Best fade I have had in ten years. Dom does not rush, and it still holds a line three weeks later.</p>
+          <footer>Marcus T., regular since 2019</footer>
+        </blockquote>
+        <blockquote>
+          <p>I came in for a trim and left with the first beard shape I have ever liked. Teo asked what I do for work before he picked up the scissors.</p>
+          <footer>Jonah P., beard client</footer>
+        </blockquote>
+        <blockquote>
+          <p>Booked my dad a hot towel shave for his birthday. He has talked about it every week since.</p>
+          <footer>Aisha R., gift booking</footer>
+        </blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="book" aria-labelledby="bookTitle">
+    <div class="wrap">
+      <h2 class="h2" id="bookTitle">Book your chair</h2>
+      <p class="lede">Choose a service, a barber and a time. You will get a booking code straight away. Need to change it? Call us and quote the code.</p>
+
+      <form class="book-grid" id="bookForm" novalidate>
+        <div>
+          <fieldset>
+            <legend><span class="n">1</span>Choose a service</legend>
+            <div class="opt-list" id="serviceOpts"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend><span class="n">2</span>Choose a barber</legend>
+            <div class="chips" id="barberOpts"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend><span class="n">3</span>Choose a day and time</legend>
+            <div class="chips" id="dateOpts" style="margin-bottom:1.25rem"></div>
+            <p class="hint" id="timeHint">Choose a day to see open times.</p>
+            <div class="chips" id="timeOpts"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend><span class="n">4</span>Your details</legend>
+            <div class="field">
+              <label for="bName">Name</label>
+              <input id="bName" type="text" autocomplete="name">
+              <span class="err" id="bNameErr" role="alert"></span>
+            </div>
+            <div class="field">
+              <label for="bPhone">Mobile number</label>
+              <input id="bPhone" type="tel" autocomplete="tel" inputmode="tel">
+              <span class="err" id="bPhoneErr" role="alert"></span>
+            </div>
+            <div class="form-errors" id="formErrors" role="alert" hidden></div>
+          </fieldset>
+        </div>
+
+        <aside class="summary" aria-label="Your booking">
+          <h3>Your booking</h3>
+          <dl>
+            <div><dt>Service</dt><dd id="sumService" class="empty">Not chosen yet</dd></div>
+            <div><dt>Barber</dt><dd id="sumBarber">First available</dd></div>
+            <div><dt>When</dt><dd id="sumWhen" class="empty">Not chosen yet</dd></div>
+          </dl>
+          <div class="total"><span>Total, pay in shop</span><strong id="sumTotal">$0</strong></div>
+          <button class="btn" type="submit">Confirm booking</button>
+          <p class="fine">No payment is taken online.</p>
+        </aside>
+      </form>
+
+      <div class="confirm" id="confirm" hidden tabindex="-1" role="status">
+        <h3 id="cTitle">You are booked in</h3>
+        <span class="ref" id="cRef"></span>
+        <dl>
+          <dt>Service</dt><dd id="cService"></dd>
+          <dt>Barber</dt><dd id="cBarber"></dd>
+          <dt>When</dt><dd id="cWhen"></dd>
+          <dt>Total</dt><dd id="cTotal"></dd>
+        </dl>
+        <div class="actions">
+          <button class="btn" type="button" id="icsBtn">Add to calendar</button>
+          <button class="btn ghost" type="button" id="againBtn">Book another</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section panel-bg" id="visit" aria-labelledby="visitTitle">
+    <div class="wrap visit-grid">
+      <div>
+        <h2 class="h2" id="visitTitle">Come on in</h2>
+        <p class="lede">Find us on the ground floor, right under the red and blue pole. Street parking is free after 18:00.</p>
+        <dl class="info">
+          <div><dt>Address</dt><dd>212 Mercer Street, ground floor<br><a href="https://www.google.com/maps/search/?api=1&query=212+Mercer+Street" target="_blank" rel="noopener">Get directions</a></dd></div>
+          <div><dt>Phone</dt><dd><a href="tel:+15550142020">(555) 014-2020</a></dd></div>
+          <div><dt>Email</dt><dd><a href="mailto:chair@mustachebarbershop.example">chair@mustachebarbershop.example</a></dd></div>
+          <div><dt>Walk-ins</dt><dd>Welcome any time we are open. On Saturdays, the wait can be an hour or more, so booking is wise.</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h3 style="font-family:var(--display);font-weight:700;font-stretch:112%;font-size:1.3rem">Opening hours</h3>
+        <table class="hours" id="hoursTable"><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span>&copy; <span id="year"></span> Mustache Barbershop</span>
+    <a href="#top">Back to top</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  /* ---------- Data ---------- */
+  const SERVICES = [
+    { id: 'cut',    name: 'Classic cut',         desc: 'Scissor or clipper cut, finished with a hot towel and style.', mins: 30, price: 35 },
+    { id: 'fade',   name: 'Skin fade',           desc: 'Tapered to the skin, blended by hand and lined up.',          mins: 45, price: 40 },
+    { id: 'beard',  name: 'Beard trim and shape',desc: 'Shaped, lined and finished with conditioning oil.',           mins: 30, price: 25 },
+    { id: 'shave',  name: 'Hot towel shave',     desc: 'Straight razor, pre-shave oil and two hot towels.',           mins: 40, price: 40 },
+    { id: 'combo',  name: 'Cut and beard',       desc: 'Any cut with a full beard trim and line-up.',                 mins: 60, price: 55 },
+    { id: 'stache', name: 'Mustache trim',       desc: 'Shaped and trimmed. Our namesake, done properly.',            mins: 15, price: 15 },
+    { id: 'kids',   name: 'Kids cut, under 12',  desc: 'Patient, quick and no fuss. Parents can stay.',               mins: 30, price: 25 }
+  ];
+  const BARBERS = [
+    { id: 'any', name: 'First available' },
+    { id: 'dom', name: 'Dom Alvarez', role: 'Fades and tapers', bio: 'Eleven years behind the chair. Dom is the one regulars ask for when they want a clean, sharp fade that grows out well.' },
+    { id: 'ray', name: 'Ray Okafor', role: 'Classic cuts and straight razor', bio: 'Trained in a traditional shop and still cuts that way. Book Ray for scissor work, side parts and the hot towel shave.' },
+    { id: 'teo', name: 'Teo Brandt', role: 'Beards and mustaches', bio: 'Teo studies your face shape before he trims. He is the person to see for a first proper beard or a handlebar.' }
+  ];
+  /* Opening hours by getDay(): 0 = Sunday. null = closed. Hours are 24h. */
+  const HOURS = { 0: [10, 16], 1: null, 2: [9, 19], 3: [9, 19], 4: [9, 19], 5: [9, 19], 6: [8, 18] };
+  const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  const $ = id => document.getElementById(id);
+  const money = n => '$' + n;
+  function fmtTime(mins) {
+    const h = Math.floor(mins / 60), m = mins % 60;
+    const ap = h >= 12 ? 'pm' : 'am';
+    const h12 = ((h + 11) % 12) + 1;
+    return h12 + ':' + String(m).padStart(2, '0') + ' ' + ap;
+  }
+  function dateKey(d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function longDate(d) {
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  function hash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0);
+  }
+
+  $('year').textContent = new Date().getFullYear();
+
+  /* ---------- Mobile menu ---------- */
+  const menuBtn = $('menuBtn'), navLinks = $('navLinks');
+  menuBtn.addEventListener('click', () => {
+    const open = navLinks.classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', String(open));
+  });
+  navLinks.addEventListener('click', e => {
+    if (e.target.closest('a')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); }
+  });
+
+  /* ---------- Open now status + hours table ---------- */
+  function updateStatus() {
+    const now = new Date();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const today = HOURS[now.getDay()];
+    const box = $('openStatus'), text = $('openText');
+    if (today && mins >= today[0] * 60 && mins < today[1] * 60) {
+      box.className = 'status open';
+      text.innerHTML = '<strong>Open now</strong>, closing at ' + fmtTime(today[1] * 60);
+      return;
+    }
+    box.className = 'status closed';
+    if (today && mins < today[0] * 60) {
+      text.innerHTML = '<strong>Closed</strong>, opening today at ' + fmtTime(today[0] * 60);
+      return;
+    }
+    for (let i = 1; i <= 7; i++) {
+      const d = (now.getDay() + i) % 7;
+      if (HOURS[d]) {
+        const when = i === 1 ? 'tomorrow' : DAY_NAMES[d];
+        text.innerHTML = '<strong>Closed</strong>, opening ' + when + ' at ' + fmtTime(HOURS[d][0] * 60);
+        return;
+      }
+    }
+  }
+  updateStatus();
+  setInterval(updateStatus, 60000);
+
+  (function buildHours() {
+    const tb = $('hoursTable').querySelector('tbody');
+    const todayIdx = new Date().getDay();
+    [1, 2, 3, 4, 5, 6, 0].forEach(d => {
+      const tr = document.createElement('tr');
+      if (d === todayIdx) tr.className = 'today';
+      if (!HOURS[d]) tr.classList.add('shut');
+      const th = document.createElement('th'); th.scope = 'row'; th.textContent = DAY_NAMES[d];
+      const td = document.createElement('td');
+      td.textContent = HOURS[d] ? fmtTime(HOURS[d][0] * 60) + ' to ' + fmtTime(HOURS[d][1] * 60) : 'Closed';
+      tr.append(th, td); tb.appendChild(tr);
+    });
+  })();
+
+  /* ---------- Price menu ---------- */
+  $('menu').innerHTML = SERVICES.map(s =>
+    '<li><div class="m-top"><h3>' + s.name + '</h3><span class="leader" aria-hidden="true"></span><span class="price">' + money(s.price) + '</span></div>' +
+    '<p>' + s.desc + ' <span class="mins">' + s.mins + ' min</span></p></li>'
+  ).join('');
+
+  /* ---------- Barbers ---------- */
+  $('barberList').innerHTML = BARBERS.filter(b => b.id !== 'any').map(b =>
+    '<li class="barber"><div><h3>' + b.name + '</h3><p class="role">' + b.role + '</p></div><p>' + b.bio + '</p>' +
+    '<a class="btn ghost" href="#book" data-pick="' + b.id + '">Book ' + b.name.split(' ')[0] + '</a></li>'
+  ).join('');
+
+  /* ---------- Booking state ---------- */
+  const state = { service: null, barber: 'any', date: null, time: null };
+
+  function radio(group, id, labelHtml, extraClass) {
+    const wrap = document.createElement('div');
+    wrap.className = 'opt' + (extraClass ? ' ' + extraClass : '');
+    const inp = document.createElement('input');
+    inp.type = 'radio'; inp.name = group; inp.id = group + '_' + id; inp.value = id; inp.className = 'vh';
+    const lab = document.createElement('label');
+    lab.htmlFor = inp.id; lab.innerHTML = labelHtml;
+    wrap.append(inp, lab);
+    return { wrap, inp };
+  }
+
+  /* Services */
+  const serviceBox = $('serviceOpts');
+  SERVICES.forEach(s => {
+    const r = radio('service', s.id, '<span class="o-name">' + s.name + '</span><span class="o-meta">' + s.mins + ' min, ' + money(s.price) + '</span>');
+    r.inp.addEventListener('change', () => { state.service = s.id; state.time = null; renderTimes(); updateSummary(); });
+    serviceBox.appendChild(r.wrap);
+  });
+
+  /* Barbers */
+  const barberBox = $('barberOpts');
+  BARBERS.forEach(b => {
+    const r = radio('barber', b.id, b.name);
+    if (b.id === 'any') r.inp.checked = true;
+    r.inp.addEventListener('change', () => { state.barber = b.id; state.time = null; renderTimes(); updateSummary(); });
+    barberBox.appendChild(r.wrap);
+  });
+
+  /* Dates: next 14 days */
+  const dateBox = $('dateOpts');
+  const days = [];
+  for (let i = 0; i < 14; i++) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); days.push(d); }
+  days.forEach(d => {
+    const key = dateKey(d);
+    const closed = !HOURS[d.getDay()];
+    const label = '<span class="dow">' + d.toLocaleDateString('en-US', { weekday: 'short' }) + '</span><span class="dom">' + d.getDate() + '</span>';
+    const r = radio('date', key, label, 'date-chip');
+    r.inp.setAttribute('aria-label', longDate(d) + (closed ? ', closed' : ''));
+    if (closed) r.inp.disabled = true;
+    r.inp.addEventListener('change', () => { state.date = key; state.time = null; renderTimes(); updateSummary(); });
+    dateBox.appendChild(r.wrap);
+  });
+
+  /* Times */
+  function duration() { const s = SERVICES.find(x => x.id === state.service); return s ? s.mins : 30; }
+  function isTaken(barberId, key, t) { return hash(barberId + '|' + key + '|' + t) % 100 < 35; }
+  function barberFree(barberId, key, t) {
+    if (barberId === 'any') return ['dom', 'ray', 'teo'].some(b => !isTaken(b, key, t));
+    return !isTaken(barberId, key, t);
+  }
+  function renderTimes() {
+    const box = $('timeOpts'), hint = $('timeHint');
+    box.innerHTML = '';
+    if (!state.date) { hint.textContent = 'Choose a day to see open times.'; return; }
+    const d = days.find(x => dateKey(x) === state.date);
+    const hrs = HOURS[d.getDay()];
+    const now = new Date();
+    const isToday = dateKey(now) === state.date;
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const dur = duration();
+    let available = 0;
+    for (let t = hrs[0] * 60; t + dur <= hrs[1] * 60; t += 30) {
+      const past = isToday && t <= nowMins + 15;
+      const free = !past && barberFree(state.barber, state.date, t);
+      const r = radio('time', String(t), fmtTime(t));
+      r.inp.setAttribute('aria-label', fmtTime(t) + (free ? '' : ', unavailable'));
+      if (!free) r.inp.disabled = true; else available++;
+      if (state.time === t && free) r.inp.checked = true;
+      r.inp.addEventListener('change', () => { state.time = t; updateSummary(); });
+      box.appendChild(r.wrap);
+    }
+    if (state.time !== null && !box.querySelector('input:checked')) state.time = null;
+    hint.textContent = available
+      ? 'Open times on ' + longDate(d) + ':'
+      : 'No times left on this day with this barber. Try another day, or choose First available.';
+  }
+
+  /* Summary */
+  function selectedService() { return SERVICES.find(s => s.id === state.service); }
+  function barberName() { return BARBERS.find(b => b.id === state.barber).name; }
+  function whenText() {
+    if (!state.date || state.time === null) return null;
+    const d = days.find(x => dateKey(x) === state.date);
+    return longDate(d) + ' at ' + fmtTime(state.time);
+  }
+  function updateSummary() {
+    const s = selectedService();
+    const sv = $('sumService');
+    sv.textContent = s ? s.name + ', ' + s.mins + ' min' : 'Not chosen yet';
+    sv.className = s ? '' : 'empty';
+    $('sumBarber').textContent = barberName();
+    const w = whenText();
+    $('sumWhen').textContent = w || 'Not chosen yet';
+    $('sumWhen').className = w ? '' : 'empty';
+    $('sumTotal').textContent = money(s ? s.price : 0);
+  }
+  updateSummary();
+
+  /* "Book Dom" links from the barbers section */
+  document.querySelectorAll('[data-pick]').forEach(a => a.addEventListener('click', () => {
+    const inp = $('barber_' + a.dataset.pick);
+    if (inp) { inp.checked = true; state.barber = a.dataset.pick; state.time = null; renderTimes(); updateSummary(); }
+  }));
+
+  /* ---------- Submit ---------- */
+  const form = $('bookForm');
+  function setErr(field, msg) {
+    $(field + 'Err').textContent = msg;
+    $(field).closest('.field').classList.toggle('invalid', !!msg);
+    $(field).setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+  const validName = () => $('bName').value.trim().length >= 2 ? '' : 'Enter your name.';
+  const validPhone = () => ($('bPhone').value.replace(/\D/g, '').length >= 7) ? '' : 'Enter a mobile number with at least 7 digits.';
+  $('bName').addEventListener('blur', () => setErr('bName', validName()));
+  $('bPhone').addEventListener('blur', () => setErr('bPhone', validPhone()));
+
+  let lastBooking = null;
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const problems = [];
+    if (!state.service) problems.push('Choose a service.');
+    if (!state.date) problems.push('Choose a day.');
+    else if (state.time === null) problems.push('Choose a time.');
+    const nErr = validName(), pErr = validPhone();
+    setErr('bName', nErr); setErr('bPhone', pErr);
+    if (nErr) problems.push(nErr);
+    if (pErr) problems.push(pErr);
+    const box = $('formErrors');
+    if (problems.length) {
+      box.hidden = false;
+      box.innerHTML = '<strong>Before we can book you in:</strong><br>' + problems.join('<br>');
+      box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    box.hidden = true;
+
+    let assigned = state.barber;
+    if (assigned === 'any') assigned = ['dom', 'ray', 'teo'].find(b => !isTaken(b, state.date, state.time));
+    const barber = BARBERS.find(b => b.id === assigned);
+    const s = selectedService();
+    const d = days.find(x => dateKey(x) === state.date);
+    const code = 'MB-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+    lastBooking = { code, s, barber, d, t: state.time, name: $('bName').value.trim() };
+
+    $('cTitle').textContent = 'You are booked in, ' + lastBooking.name.split(' ')[0];
+    $('cRef').textContent = 'Booking code ' + code;
+    $('cService').textContent = s.name;
+    $('cBarber').textContent = barber.name;
+    $('cWhen').textContent = longDate(d) + ' at ' + fmtTime(state.time);
+    $('cTotal').textContent = money(s.price) + ', pay in shop';
+    form.hidden = true;
+    $('confirm').hidden = false;
+    $('confirm').focus();
+    $('confirm').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+
+  /* Calendar file */
+  $('icsBtn').addEventListener('click', () => {
+    if (!lastBooking) return;
+    const { code, s, barber, d, t } = lastBooking;
+    const pad = n => String(n).padStart(2, '0');
+    const stamp = (mins) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(Math.floor(mins / 60)) + pad(mins % 60) + '00';
+    const ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mustache Barbershop//Booking//EN',
+      'BEGIN:VEVENT', 'UID:' + code + '@mustachebarbershop.example',
+      'DTSTAMP:' + stamp(new Date().getHours() * 60 + new Date().getMinutes()),
+      'DTSTART:' + stamp(t), 'DTEND:' + stamp(t + s.mins),
+      'SUMMARY:' + s.name + ' with ' + barber.name + ' at Mustache Barbershop',
+      'LOCATION:212 Mercer Street', 'DESCRIPTION:Booking code ' + code,
+      'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'mustache-barbershop-' + code + '.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  /* Book another */
+  $('againBtn').addEventListener('click', () => {
+    form.reset();
+    state.service = null; state.barber = 'any'; state.date = null; state.time = null;
+    $('barber_any').checked = true;
+    setErr('bName', ''); setErr('bPhone', '');
+    renderTimes(); updateSummary();
+    $('confirm').hidden = true; form.hidden = false;
+    $('book').scrollIntoView({ behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
