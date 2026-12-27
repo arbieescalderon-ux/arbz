@@ -7,9 +7,8 @@ project must be configured before online booking can be used.
 ## 1. Create the Supabase project
 
 1. Create a project at [supabase.com](https://supabase.com/) and wait for it to finish provisioning.
-2. In **SQL Editor**, run the full contents of `supabase-schema.sql`. If you already
-   installed the earlier booking schema, run the updated file again to add the
-   customer email field and updated booking function.
+2. In **SQL Editor**, run the full contents of `supabase-schema.sql` whenever the
+   booking database function is updated.
 3. In **Project Settings → API**, copy the **Project URL** and the **anon/public key**.
    Never put a `service_role` or secret key in this website.
 4. Put those two public values in `supabase-config.js`:
@@ -42,42 +41,14 @@ The database assigns the service price and duration, assigns a free barber for
 customers submit at nearly the same time. New bookings start as **pending**.
 The shop can review, confirm, or cancel them in the dashboard.
 
-The existing email button opens a prefilled message in the customer's email app.
-It does not send automatically; automated email notifications need an email
-provider configured separately.
+The customer booking form and dashboard do not collect or display customer email
+addresses, and changing a booking status does not send an email. The dashboard
+still uses the shop email for its private sign-in link. For databases that were
+previously configured with customer email collection, the legacy `customer_email`
+column is left in place but is no longer read or written by the site.
 
-## Customer email and status notifications
-
-The booking form collects a customer email address, saves it with the booking,
-and shows it in the dashboard. To enable automatic status-change messages:
-
-1. Verify a sending domain with [Resend](https://resend.com/domains).
-2. In the Supabase project, open **Edge Functions → Secrets** and add:
-   - `RESEND_API_KEY`: the Resend API key (keep it in Supabase; never put it in this repository).
-   - `RESEND_FROM_EMAIL`: a sender address on the verified domain, such as
-     `Mustache Barbershop <bookings@your-verified-domain.example>`.
-   - `BOOKING_ADMIN_EMAIL`: `arbieescalderon@gmail.com`.
-3. Deploy `supabase/functions/booking-status-notification/index.ts` as an Edge
-   Function named `booking-status-notification`.
-
-   **In the Supabase dashboard:** open **Edge Functions**, choose **Deploy a new
-   function** (or **Create function**), name it `booking-status-notification`,
-   copy the contents of
-   [`index.ts`](https://github.com/arbieescalderon-ux/arbz/blob/main/supabase/functions/booking-status-notification/index.ts)
-   into the editor, and deploy it.
-
-   **Using the CLI instead:** from a machine with the Supabase CLI linked and
-   authenticated, run:
-
-   ```sh
-   supabase functions deploy booking-status-notification --project-ref YOUR_PROJECT_ID
-   ```
-
-The Supabase Edge Function runtime supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
-and `SUPABASE_SERVICE_ROLE_KEY` automatically. Do not copy the service-role key
-into the site or GitHub.
-
-When the shop changes a booking status in the dashboard, the status is saved and
-the Edge Function sends a plain-text email to the customer. If the function is
-not deployed or Resend cannot deliver, the status remains saved and the dashboard
-reports that the notification was not sent.
+If you deployed the old `booking-status-notification` Edge Function, remove it
+from **Supabase → Edge Functions**. You can also remove its `RESEND_API_KEY` and
+`RESEND_FROM_EMAIL` Edge Function secrets if they were added. Existing customer
+email values in the legacy database column are retained but are not used; remove
+them separately only if you intend to permanently delete that historical data.

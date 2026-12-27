@@ -5,7 +5,6 @@ create table if not exists public.bookings (
   booking_code text not null unique default upper('MB-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 7)),
   customer_name text not null check (char_length(trim(customer_name)) between 2 and 100),
   customer_phone text not null check (char_length(trim(customer_phone)) between 7 and 30),
-  customer_email text,
   service_id text not null check (service_id in ('cut', 'fade', 'beard', 'shave', 'combo', 'stache', 'kids')),
   barber_id text not null check (barber_id in ('dom', 'ray', 'teo')),
   booking_date date not null,
@@ -23,8 +22,6 @@ create table if not exists public.bookings (
     ) with &&
   ) where (status in ('pending', 'confirmed'))
 );
-
-alter table public.bookings add column if not exists customer_email text;
 
 alter table public.bookings enable row level security;
 
@@ -59,12 +56,12 @@ $$;
 revoke all on function public.get_booked_slots(date) from public;
 grant execute on function public.get_booked_slots(date) to anon, authenticated;
 
+drop function if exists public.request_booking(text, text, text, text, text, date, time);
 drop function if exists public.request_booking(text, text, text, text, date, time);
 
 create or replace function public.request_booking(
   p_customer_name text,
   p_customer_phone text,
-  p_customer_email text,
   p_service_id text,
   p_barber_id text,
   p_booking_date date,
@@ -99,10 +96,6 @@ begin
      or length(regexp_replace(p_customer_phone, '[^0-9]', '', 'g')) < 7 then
     raise exception 'Enter a valid mobile number.';
   end if;
-  if trim(coalesce(p_customer_email, '')) !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
-    raise exception 'Enter a valid email address.';
-  end if;
-
   case p_service_id
     when 'cut' then v_duration := 30; v_price := 35;
     when 'fade' then v_duration := 45; v_price := 40;
@@ -140,10 +133,10 @@ begin
     v_code := null;
     begin
       insert into public.bookings (
-        customer_name, customer_phone, customer_email, service_id, barber_id,
+        customer_name, customer_phone, service_id, barber_id,
         booking_date, start_time, duration_minutes, price
       ) values (
-        trim(p_customer_name), trim(p_customer_phone), lower(trim(p_customer_email)), p_service_id, v_candidate,
+        trim(p_customer_name), trim(p_customer_phone), p_service_id, v_candidate,
         p_booking_date, p_start_time, v_duration, v_price
       )
       returning bookings.booking_code into v_code;
@@ -163,5 +156,5 @@ begin
 end;
 $$;
 
-revoke all on function public.request_booking(text, text, text, text, text, date, time) from public;
-grant execute on function public.request_booking(text, text, text, text, text, date, time) to anon, authenticated;
+revoke all on function public.request_booking(text, text, text, text, date, time) from public;
+grant execute on function public.request_booking(text, text, text, text, date, time) to anon, authenticated;
