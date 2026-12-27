@@ -221,7 +221,7 @@
         const query = document.getElementById('searchBookings').value.trim().toLowerCase();
         const filtered = bookings.filter(booking => {
           const matchesStatus = status === 'all' || booking.status === status;
-          const text = [booking.booking_code, booking.customer_name, booking.customer_phone, names[booking.service_id], barbers[booking.barber_id]].join(' ').toLowerCase();
+          const text = [booking.booking_code, booking.customer_name, booking.customer_phone, booking.customer_email, names[booking.service_id], barbers[booking.barber_id]].join(' ').toLowerCase();
           return matchesStatus && (!query || text.includes(query));
         });
 
@@ -231,7 +231,7 @@
         emptyState.hidden = filtered.length !== 0;
         rows.innerHTML = filtered.map(booking => `
           <tr>
-            <td><span class="customer">${escapeHtml(booking.customer_name)}</span><span class="small">${escapeHtml(booking.customer_phone)} · ${escapeHtml(booking.booking_code)}</span></td>
+            <td><span class="customer">${escapeHtml(booking.customer_name)}</span><span class="small">${escapeHtml(booking.customer_phone)} · <a href="mailto:${encodeURIComponent(booking.customer_email || '')}">${escapeHtml(booking.customer_email || 'No email')}</a></span><span class="small">${escapeHtml(booking.booking_code)}</span></td>
             <td>${dateLabel(booking.booking_date, booking.start_time)}</td>
             <td><span class="service">${escapeHtml(names[booking.service_id] || booking.service_id)}</span><span class="small">${booking.duration_minutes} min</span></td>
             <td>${escapeHtml(barbers[booking.barber_id] || booking.barber_id)}</td>
@@ -250,7 +250,7 @@
       async function loadBookings() {
         showNotice(dashboardNotice, 'Loading bookings…');
         const { data, error } = await client.from('bookings')
-          .select('id, booking_code, customer_name, customer_phone, service_id, barber_id, booking_date, start_time, duration_minutes, price, status, created_at')
+          .select('id, booking_code, customer_name, customer_phone, customer_email, service_id, barber_id, booking_date, start_time, duration_minutes, price, status, created_at')
           .order('booking_date', { ascending: false })
           .order('start_time', { ascending: false });
         if (error) {
@@ -328,16 +328,20 @@
         if (!booking) return;
         const priorStatus = booking.status;
         select.disabled = true;
-        const { error } = await client.from('bookings')
-          .update({ status: select.value })
-          .eq('id', booking.id);
+        const { data, error } = await client.functions.invoke('booking-status-notification', {
+          body: { bookingId: booking.id, status: select.value }
+        });
         if (error) {
           select.value = priorStatus;
-          showNotice(dashboardNotice, 'Could not update booking: ' + error.message, true);
+          showNotice(dashboardNotice, 'Could not update status or email customer: ' + error.message, true);
           select.disabled = false;
           return;
         }
         await loadBookings();
+        if (data?.unchanged) return;
+        showNotice(dashboardNotice, data?.emailSent
+          ? 'Booking status updated and customer notified.'
+          : data?.error || 'Booking status updated, but customer notification was not sent.', !data?.emailSent);
       });
     })();
   </script>

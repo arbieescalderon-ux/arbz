@@ -365,6 +365,12 @@
               <input id="bPhone" type="tel" autocomplete="tel" inputmode="tel">
               <span class="err" id="bPhoneErr" role="alert"></span>
             </div>
+            <div class="field">
+              <label for="bEmail">Email address</label>
+              <input id="bEmail" type="email" autocomplete="email" required>
+              <span class="err" id="bEmailErr" role="alert"></span>
+              <span class="hint">We’ll send booking status updates to this address.</span>
+            </div>
             <div class="form-errors" id="formErrors" role="alert" hidden></div>
           </fieldset>
         </div>
@@ -390,6 +396,7 @@
           <dt>Service</dt><dd id="cService"></dd>
           <dt>Barber</dt><dd id="cBarber"></dd>
           <dt>When</dt><dd id="cWhen"></dd>
+          <dt>Email</dt><dd id="cEmail"></dd>
           <dt>Total</dt><dd id="cTotal"></dd>
         </dl>
         <div class="actions">
@@ -688,8 +695,10 @@
   }
   const validName = () => $('bName').value.trim().length >= 2 ? '' : 'Enter your name.';
   const validPhone = () => ($('bPhone').value.replace(/\D/g, '').length >= 7) ? '' : 'Enter a mobile number with at least 7 digits.';
+  const validEmail = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('bEmail').value.trim()) ? '' : 'Enter a valid email address.';
   $('bName').addEventListener('blur', () => setErr('bName', validName()));
   $('bPhone').addEventListener('blur', () => setErr('bPhone', validPhone()));
+  $('bEmail').addEventListener('blur', () => setErr('bEmail', validEmail()));
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -697,10 +706,11 @@
     if (!state.service) problems.push('Choose a service.');
     if (!state.date) problems.push('Choose a day.');
     else if (state.time === null) problems.push('Choose a time.');
-    const nErr = validName(), pErr = validPhone();
-    setErr('bName', nErr); setErr('bPhone', pErr);
+    const nErr = validName(), pErr = validPhone(), eErr = validEmail();
+    setErr('bName', nErr); setErr('bPhone', pErr); setErr('bEmail', eErr);
     if (nErr) problems.push(nErr);
     if (pErr) problems.push(pErr);
+    if (eErr) problems.push(eErr);
     const box = $('formErrors');
     if (problems.length) {
       box.hidden = false;
@@ -724,6 +734,7 @@
       const { data, error } = await db.rpc('request_booking', {
         p_customer_name: $('bName').value.trim(),
         p_customer_phone: $('bPhone').value.trim(),
+        p_customer_email: $('bEmail').value.trim(),
         p_service_id: state.service,
         p_barber_id: state.barber,
         p_booking_date: state.date,
@@ -740,11 +751,13 @@
       $('cService').textContent = s.name;
       $('cBarber').textContent = barber.name;
       $('cWhen').textContent = longDate(d) + ' at ' + fmtTime(state.time);
+      $('cEmail').textContent = $('bEmail').value.trim();
       $('cTotal').textContent = money(Number(booking.price)) + ', pay in shop';
       const emailBody = [
         'Booking request ' + booking.booking_code,
         'Name: ' + name,
         'Mobile: ' + $('bPhone').value.trim(),
+        'Customer email: ' + $('bEmail').value.trim(),
         'Service: ' + s.name,
         'Barber: ' + barber.name,
         'When: ' + longDate(d) + ' at ' + fmtTime(state.time),
