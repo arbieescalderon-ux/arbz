@@ -331,7 +331,8 @@
   <section class="section" id="book" aria-labelledby="bookTitle">
     <div class="wrap">
       <h2 class="h2" id="bookTitle">Book your chair</h2>
-      <p class="lede">Choose a service, a barber and a time, then send your booking request by email. Your appointment is not confirmed until the shop replies.</p>
+      <p class="lede">Choose a service, a barber and a time. Your request is saved for the shop to review, then the team will contact you to confirm.</p>
+      <p class="hint" id="bookingBackendStatus" role="status" aria-live="polite">Checking booking availability…</p>
 
       <form class="book-grid" id="bookForm" novalidate>
         <div>
@@ -382,8 +383,8 @@
       </form>
 
       <div class="confirm" id="confirm" hidden tabindex="-1" role="status">
-        <h3 id="cTitle">Booking request ready</h3>
-        <p>Send the request below. Your appointment is not confirmed until the shop replies.</p>
+        <h3 id="cTitle">Request received</h3>
+        <p>Your request is saved. The shop will contact you to confirm the appointment.</p>
         <span class="ref" id="cRef"></span>
         <dl>
           <dt>Service</dt><dd id="cService"></dd>
@@ -392,7 +393,7 @@
           <dt>Total</dt><dd id="cTotal"></dd>
         </dl>
         <div class="actions">
-          <a class="btn" id="emailBooking" href="mailto:arbieescalderon@gmail.com">Email booking request</a>
+          <a class="btn" id="emailBooking" href="mailto:arbieescalderon@gmail.com">Email request details</a>
         </div>
       </div>
     </div>
@@ -421,10 +422,12 @@
 <footer class="site-footer">
   <div class="wrap footer-row">
     <span>&copy; <span id="year"></span> Mustache Barbershop</span>
-    <a href="#top">Back to top</a>
+    <span><a href="dashboard.html">Bookings dashboard</a> · <a href="#top">Back to top</a></span>
   </div>
 </footer>
 
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
   /* ---------- Data ---------- */
@@ -449,11 +452,37 @@
 
   const $ = id => document.getElementById(id);
   const money = n => '$' + n;
+  const config = window.APP_CONFIG || {};
+  const backendStatus = $('bookingBackendStatus');
+  let db = null;
+  function showOfflineMessage(message) {
+    backendStatus.replaceChildren(document.createTextNode(message + ' '));
+    const emailLink = document.createElement('a');
+    emailLink.href = 'mailto:' + encodeURIComponent(config.adminEmail);
+    emailLink.textContent = 'Email the shop to request a booking.';
+    backendStatus.appendChild(emailLink);
+  }
+  try {
+    if (window.supabase?.createClient && config.supabaseUrl && config.supabaseAnonKey) {
+      db = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+      backendStatus.textContent = 'Live availability is connected.';
+    } else {
+      showOfflineMessage('Online booking is being set up.');
+      $('bookForm').querySelector('button[type="submit"]').disabled = true;
+    }
+  } catch (error) {
+    showOfflineMessage('Booking service could not start: ' + error.message);
+    $('bookForm').querySelector('button[type="submit"]').disabled = true;
+  }
   function fmtTime(mins) {
     const h = Math.floor(mins / 60), m = mins % 60;
     const ap = h >= 12 ? 'pm' : 'am';
     const h12 = ((h + 11) % 12) + 1;
     return h12 + ':' + String(m).padStart(2, '0') + ' ' + ap;
+  }
+  function fmtTimeForDatabase(mins) {
+    return String(Math.floor(mins / 60)).padStart(2, '0') + ':' +
+      String(mins % 60).padStart(2, '0') + ':00';
   }
   function dateKey(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -461,12 +490,6 @@
   function longDate(d) {
     return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   }
-  function hash(str) {
-    let h = 2166136261;
-    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return (h >>> 0);
-  }
-
   $('year').textContent = new Date().getFullYear();
 
   /* ---------- Mobile menu ---------- */
@@ -581,15 +604,23 @@
 
   /* Times */
   function duration() { const s = SERVICES.find(x => x.id === state.service); return s ? s.mins : 30; }
-  function isTaken(barberId, key, t) { return hash(barberId + '|' + key + '|' + t) % 100 < 35; }
-  function barberFree(barberId, key, t) {
-    if (barberId === 'any') return ['dom', 'ray', 'teo'].some(b => !isTaken(b, key, t));
-    return !isTaken(barberId, key, t);
+  function overlaps(start, length, otherStart, otherLength) {
+    return start < otherStart + otherLength && otherStart < start + length;
   }
-  function renderTimes() {
+  let availabilityRequest = 0;
+  async function renderTimes() {
     const box = $('timeOpts'), hint = $('timeHint');
     box.innerHTML = '';
     if (!state.date) { hint.textContent = 'Choose a day to see open times.'; return; }
+    if (!db) { hint.textContent = 'Online booking will be available after setup is complete.'; return; }
+    const requestId = ++availabilityRequest;
+    hint.textContent = 'Checking live availability…';
+    const { data: bookedSlots, error } = await db.rpc('get_booked_slots', { p_booking_date: state.date });
+    if (requestId !== availabilityRequest) return;
+    if (error) {
+      hint.textContent = 'Could not load availability: ' + error.message;
+      return;
+    }
     const d = days.find(x => dateKey(x) === state.date);
     const hrs = HOURS[d.getDay()];
     const now = new Date();
@@ -599,7 +630,15 @@
     let available = 0;
     for (let t = hrs[0] * 60; t + dur <= hrs[1] * 60; t += 30) {
       const past = isToday && t <= nowMins + 15;
-      const free = !past && barberFree(state.barber, state.date, t);
+      const selectedBarbers = state.barber === 'any' ? ['dom', 'ray', 'teo'] : [state.barber];
+      const free = !past && selectedBarbers.some(barberId =>
+        !(bookedSlots || []).some(slot => {
+          const [hour, minute] = slot.start_time.split(':').map(Number);
+          const bookedStart = hour * 60 + minute;
+          return slot.barber_id === barberId &&
+            overlaps(t, dur, bookedStart, slot.duration_minutes);
+        })
+      );
       const r = radio('time', String(t), fmtTime(t));
       r.inp.setAttribute('aria-label', fmtTime(t) + (free ? '' : ', unavailable'));
       if (!free) r.inp.disabled = true; else available++;
@@ -652,8 +691,7 @@
   $('bName').addEventListener('blur', () => setErr('bName', validName()));
   $('bPhone').addEventListener('blur', () => setErr('bPhone', validPhone()));
 
-  let lastBooking = null;
-  form.addEventListener('submit', e => {
+  form.addEventListener('submit', async e => {
     e.preventDefault();
     const problems = [];
     if (!state.service) problems.push('Choose a service.');
@@ -671,37 +709,63 @@
       return;
     }
     box.hidden = true;
+    if (!db) {
+      box.hidden = false;
+      box.textContent = 'Online booking is not configured yet. Please contact the shop directly.';
+      return;
+    }
 
-    let assigned = state.barber;
-    if (assigned === 'any') assigned = ['dom', 'ray', 'teo'].find(b => !isTaken(b, state.date, state.time));
-    const barber = BARBERS.find(b => b.id === assigned);
     const s = selectedService();
     const d = days.find(x => dateKey(x) === state.date);
-    const code = 'MB-' + Math.random().toString(36).slice(2, 7).toUpperCase();
-    lastBooking = { code, s, barber, d, t: state.time, name: $('bName').value.trim() };
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = 'Saving request…';
+    try {
+      const { data, error } = await db.rpc('request_booking', {
+        p_customer_name: $('bName').value.trim(),
+        p_customer_phone: $('bPhone').value.trim(),
+        p_service_id: state.service,
+        p_barber_id: state.barber,
+        p_booking_date: state.date,
+        p_start_time: fmtTimeForDatabase(state.time)
+      });
+      if (error) throw error;
+      const booking = Array.isArray(data) ? data[0] : data;
+      if (!booking) throw new Error('Booking service did not return a saved request.');
 
-    $('cTitle').textContent = 'Booking request ready, ' + lastBooking.name.split(' ')[0];
-    $('cRef').textContent = 'Request code ' + code;
-    $('cService').textContent = s.name;
-    $('cBarber').textContent = barber.name;
-    $('cWhen').textContent = longDate(d) + ' at ' + fmtTime(state.time);
-    $('cTotal').textContent = money(s.price) + ', pay in shop';
-    const emailBody = [
-      'Booking request ' + code,
-      'Name: ' + lastBooking.name,
-      'Mobile: ' + $('bPhone').value.trim(),
-      'Service: ' + s.name,
-      'Barber: ' + barber.name,
-      'When: ' + longDate(d) + ' at ' + fmtTime(state.time),
-      'Total: ' + money(s.price) + ' (pay in shop)'
-    ].join('\n');
-    $('emailBooking').href = 'mailto:arbieescalderon@gmail.com?subject=' +
-      encodeURIComponent('Barbershop booking request ' + code) + '&body=' +
-      encodeURIComponent(emailBody);
-    form.hidden = true;
-    $('confirm').hidden = false;
-    $('confirm').focus();
-    $('confirm').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const barber = BARBERS.find(b => b.id === booking.barber_id);
+      const name = $('bName').value.trim();
+      $('cTitle').textContent = 'Request saved, ' + name.split(' ')[0];
+      $('cRef').textContent = 'Request code ' + booking.booking_code;
+      $('cService').textContent = s.name;
+      $('cBarber').textContent = barber.name;
+      $('cWhen').textContent = longDate(d) + ' at ' + fmtTime(state.time);
+      $('cTotal').textContent = money(Number(booking.price)) + ', pay in shop';
+      const emailBody = [
+        'Booking request ' + booking.booking_code,
+        'Name: ' + name,
+        'Mobile: ' + $('bPhone').value.trim(),
+        'Service: ' + s.name,
+        'Barber: ' + barber.name,
+        'When: ' + longDate(d) + ' at ' + fmtTime(state.time),
+        'Total: ' + money(Number(booking.price)) + ' (pay in shop)'
+      ].join('\n');
+      $('emailBooking').href = 'mailto:' + encodeURIComponent(config.adminEmail) +
+        '?subject=' + encodeURIComponent('Barbershop booking request ' + booking.booking_code) +
+        '&body=' + encodeURIComponent(emailBody);
+      form.hidden = true;
+      $('confirm').hidden = false;
+      $('confirm').focus();
+      $('confirm').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (error) {
+      box.hidden = false;
+      box.textContent = error.message || 'The booking could not be saved. Please try again.';
+      box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      await renderTimes();
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Confirm booking';
+    }
   });
 
 })();
