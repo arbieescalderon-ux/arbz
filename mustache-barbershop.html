@@ -331,7 +331,7 @@
   <section class="section" id="book" aria-labelledby="bookTitle">
     <div class="wrap">
       <h2 class="h2" id="bookTitle">Book your chair</h2>
-      <p class="lede">Choose a service, a barber and a time. You will get a booking code straight away. Need to change it? Call us and quote the code.</p>
+      <p class="lede">Choose a service, a barber and a time, then send your booking request by email. Your appointment is not confirmed until the shop replies.</p>
 
       <form class="book-grid" id="bookForm" novalidate>
         <div>
@@ -382,7 +382,8 @@
       </form>
 
       <div class="confirm" id="confirm" hidden tabindex="-1" role="status">
-        <h3 id="cTitle">You are booked in</h3>
+        <h3 id="cTitle">Booking request ready</h3>
+        <p>Send the request below. Your appointment is not confirmed until the shop replies.</p>
         <span class="ref" id="cRef"></span>
         <dl>
           <dt>Service</dt><dd id="cService"></dd>
@@ -391,6 +392,7 @@
           <dt>Total</dt><dd id="cTotal"></dd>
         </dl>
         <div class="actions">
+          <a class="btn" id="emailBooking" href="mailto:arbieescalderon@gmail.com">Email booking request</a>
           <button class="btn" type="button" id="icsBtn">Add to calendar</button>
           <button class="btn ghost" type="button" id="againBtn">Book another</button>
         </div>
@@ -406,7 +408,7 @@
         <dl class="info">
           <div><dt>Address</dt><dd>212 Mercer Street, ground floor<br><a href="https://www.google.com/maps/search/?api=1&query=212+Mercer+Street" target="_blank" rel="noopener">Get directions</a></dd></div>
           <div><dt>Phone</dt><dd><a href="tel:+15550142020">(555) 014-2020</a></dd></div>
-          <div><dt>Email</dt><dd><a href="mailto:chair@mustachebarbershop.example">chair@mustachebarbershop.example</a></dd></div>
+          <div><dt>Email</dt><dd><a href="mailto:arbieescalderon@gmail.com">arbieescalderon@gmail.com</a></dd></div>
           <div><dt>Walk-ins</dt><dd>Welcome any time we are open. On Saturdays, the wait can be an hour or more, so booking is wise.</dd></div>
         </dl>
       </div>
@@ -680,12 +682,24 @@
     const code = 'MB-' + Math.random().toString(36).slice(2, 7).toUpperCase();
     lastBooking = { code, s, barber, d, t: state.time, name: $('bName').value.trim() };
 
-    $('cTitle').textContent = 'You are booked in, ' + lastBooking.name.split(' ')[0];
-    $('cRef').textContent = 'Booking code ' + code;
+    $('cTitle').textContent = 'Booking request ready, ' + lastBooking.name.split(' ')[0];
+    $('cRef').textContent = 'Request code ' + code;
     $('cService').textContent = s.name;
     $('cBarber').textContent = barber.name;
     $('cWhen').textContent = longDate(d) + ' at ' + fmtTime(state.time);
     $('cTotal').textContent = money(s.price) + ', pay in shop';
+    const emailBody = [
+      'Booking request ' + code,
+      'Name: ' + lastBooking.name,
+      'Mobile: ' + $('bPhone').value.trim(),
+      'Service: ' + s.name,
+      'Barber: ' + barber.name,
+      'When: ' + longDate(d) + ' at ' + fmtTime(state.time),
+      'Total: ' + money(s.price) + ' (pay in shop)'
+    ].join('\n');
+    $('emailBooking').href = 'mailto:arbieescalderon@gmail.com?subject=' +
+      encodeURIComponent('Barbershop booking request ' + code) + '&body=' +
+      encodeURIComponent(emailBody);
     form.hidden = true;
     $('confirm').hidden = false;
     $('confirm').focus();
