@@ -393,8 +393,6 @@
         </dl>
         <div class="actions">
           <a class="btn" id="emailBooking" href="mailto:arbieescalderon@gmail.com">Email booking request</a>
-          <button class="btn" type="button" id="icsBtn">Add to calendar</button>
-          <button class="btn ghost" type="button" id="againBtn">Book another</button>
         </div>
       </div>
     </div>
@@ -706,38 +704,6 @@
     $('confirm').scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
 
-  /* Calendar file */
-  $('icsBtn').addEventListener('click', () => {
-    if (!lastBooking) return;
-    const { code, s, barber, d, t } = lastBooking;
-    const pad = n => String(n).padStart(2, '0');
-    const stamp = (mins) => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + 'T' + pad(Math.floor(mins / 60)) + pad(mins % 60) + '00';
-    const ics = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mustache Barbershop//Booking//EN',
-      'BEGIN:VEVENT', 'UID:' + code + '@mustachebarbershop.example',
-      'DTSTAMP:' + stamp(new Date().getHours() * 60 + new Date().getMinutes()),
-      'DTSTART:' + stamp(t), 'DTEND:' + stamp(t + s.mins),
-      'SUMMARY:' + s.name + ' with ' + barber.name + ' at Mustache Barbershop',
-      'LOCATION:212 Mercer Street', 'DESCRIPTION:Booking code ' + code,
-      'END:VEVENT', 'END:VCALENDAR'
-    ].join('\r\n');
-    const blob = new Blob([ics], { type: 'text/calendar' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'mustache-barbershop-' + code + '.ics';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
-
-  /* Book another */
-  $('againBtn').addEventListener('click', () => {
-    form.reset();
-    state.service = null; state.barber = 'any'; state.date = null; state.time = null;
-    $('barber_any').checked = true;
-    setErr('bName', ''); setErr('bPhone', '');
-    renderTimes(); updateSummary();
-    $('confirm').hidden = true; form.hidden = false;
-    $('book').scrollIntoView({ behavior: 'smooth' });
-  });
 })();
 </script>
 </body>
