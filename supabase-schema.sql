@@ -158,3 +158,5 @@ $$;
 
 revoke all on function public.request_booking(text, text, text, text, date, time) from public;
 grant execute on function public.request_booking(text, text, text, text, date, time) to anon, authenticated;
+
+notify pgrst, 'reload schema';

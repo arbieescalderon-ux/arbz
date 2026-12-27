@@ -744,7 +744,9 @@
       $('confirm').scrollIntoView({ block: 'center', behavior: 'smooth' });
     } catch (error) {
       box.hidden = false;
-      box.textContent = error.message || 'The booking could not be saved. Please try again.';
+      box.textContent = error.code === 'PGRST202' || /schema cache/i.test(error.message || '')
+        ? 'The booking database needs the latest update. In Supabase SQL Editor, run the current supabase-schema.sql from the repository, then refresh this page.'
+        : error.message || 'The booking could not be saved. Please try again.';
       box.scrollIntoView({ block: 'center', behavior: 'smooth' });
       await renderTimes();
     } finally {
