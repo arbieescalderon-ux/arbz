@@ -58,8 +58,16 @@ and shows it in the dashboard. To enable automatic status-change messages:
      `Mustache Barbershop <bookings@your-verified-domain.example>`.
    - `BOOKING_ADMIN_EMAIL`: `arbieescalderon@gmail.com`.
 3. Deploy `supabase/functions/booking-status-notification/index.ts` as an Edge
-   Function named `booking-status-notification`. From a machine with the Supabase
-   CLI linked and authenticated, run:
+   Function named `booking-status-notification`.
+
+   **In the Supabase dashboard:** open **Edge Functions**, choose **Deploy a new
+   function** (or **Create function**), name it `booking-status-notification`,
+   copy the contents of
+   [`index.ts`](https://github.com/arbieescalderon-ux/arbz/blob/main/supabase/functions/booking-status-notification/index.ts)
+   into the editor, and deploy it.
+
+   **Using the CLI instead:** from a machine with the Supabase CLI linked and
+   authenticated, run:
 
    ```sh
    supabase functions deploy booking-status-notification --project-ref YOUR_PROJECT_ID
@@ -69,6 +77,7 @@ The Supabase Edge Function runtime supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
 and `SUPABASE_SERVICE_ROLE_KEY` automatically. Do not copy the service-role key
 into the site or GitHub.
 
-When the shop changes a booking status in the dashboard, the function updates the
-booking and sends a plain-text email to the customer. If Resend cannot deliver,
-the dashboard reports that the status changed but the email failed.
+When the shop changes a booking status in the dashboard, the status is saved and
+the Edge Function sends a plain-text email to the customer. If the function is
+not deployed or Resend cannot deliver, the status remains saved and the dashboard
+reports that the notification was not sent.
